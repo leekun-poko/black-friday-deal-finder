@@ -17,6 +17,28 @@ function checkedShort(iso) {
   return iso.slice(0, 10) + " " + iso.slice(11, 16) + " UTC";
 }
 
+// Category icons, drawn in code as inline SVG (the site may not load any image over
+// the network, so every picture on the page is one of these little line drawings).
+const ICON_PATHS = {
+  "TVs": '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/>',
+  "Audio": '<path d="M4 15v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/>',
+  "Laptops": '<rect x="5" y="5" width="14" height="9" rx="1.5"/><path d="M3 19h18l-1.5-3h-15z"/>',
+  "Phones": '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  "Gaming": '<rect x="3" y="8" width="18" height="9" rx="4.5"/><path d="M8 11v3M6.5 12.5h3M16 11.5h.01M18 14h.01"/>',
+  "Smart Home": '<path d="M4 11l8-7 8 7"/><path d="M6 10v9h12v-9"/><circle cx="12" cy="14" r="2"/>',
+  "Home & Kitchen": '<path d="M5 4h11v6a5.5 5.5 0 0 1-11 0z"/><path d="M16 6h2.5a2.5 2.5 0 0 1 0 5H16M8 21h6"/>',
+  "Fashion": '<path d="M6 8h12l-1 12a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 20z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+};
+
+export function catIcon(category) {
+  const paths = ICON_PATHS[category] || '<circle cx="12" cy="12" r="8"/>';
+  return '<svg class="cat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
+}
+
+export function catClass(category) {
+  return "cat-" + category.toLowerCase().replace(/[^a-z]+/g, "-");
+}
+
 export function verdictBadge(deal) {
   const v = verdictFor(deal);
   return '<span class="verdict verdict-' + v.key + '">' + esc(v.label) + "</span>";
@@ -25,8 +47,8 @@ export function verdictBadge(deal) {
 export function dealCard(deal) {
   const pct = percentOff(deal);
   return (
-    '<article class="card">' +
-    '<div class="card-top"><span class="store">' + esc(deal.store) + '</span>' +
+    '<article class="card ' + catClass(deal.category) + '">' +
+    '<div class="card-top"><span class="store">' + catIcon(deal.category) + esc(deal.store) + '</span>' +
     '<span class="pct">-' + pct + "%</span></div>" +
     '<h3><a href="#/deal/' + esc(deal.id) + '">' + esc(deal.title) + "</a></h3>" +
     '<p class="prices"><span class="now">' + money(deal.price) + '</span> ' +
@@ -58,9 +80,13 @@ export function boardView({ shown, total, state }) {
     ? shown.map(dealCard).join("")
     : '<p class="empty">No deals match that search and those filters. Loosen a filter — every deal on this board is real, so a smaller list is still a true one.</p>';
 
+  const heroIcons = categories.map((c) =>
+    '<span class="hero-chip ' + catClass(c) + '">' + catIcon(c) + esc(c) + "</span>").join("");
   return (
     '<section class="hero">' +
+    '<div class="hero-art" aria-hidden="true"><span class="hero-tag">up to -79%</span></div>' +
     "<h1>Real Black Friday deals, checked — not just labelled.</h1>" +
+    '<p class="hero-chips">' + heroIcons + "</p>" +
     "<p class=\"lede\">" + total + " Black Friday &amp; Cyber Monday deals from Amazon, Walmart, Best Buy, Target, Newegg and Kate Spade Outlet, each found and checked in a named deals roundup on 28 Nov 2026, with its store link, sale price, usual price and check time. Every card carries an honest verdict: a thin cut says so.</p>" +
     '<p class="checked">' + esc(CHECKED_LABEL) + " · Sale window: Black Friday 27 Nov – Cyber Monday 30 Nov 2026</p>" +
     "</section>" +
@@ -92,8 +118,8 @@ export function dealView(deal, allDeals) {
     : "";
   return (
     '<p class="back"><a href="#/">← All deals</a></p>' +
-    '<article class="detail-page">' +
-    '<div class="card-top"><span class="store">' + esc(deal.store) + '</span><span class="pct">-' + pct + "%</span></div>" +
+    '<article class="detail-page ' + catClass(deal.category) + '">' +
+    '<div class="card-top"><span class="store">' + catIcon(deal.category) + esc(deal.store) + '</span><span class="pct">-' + pct + "%</span></div>" +
     "<h1>" + esc(deal.title) + "</h1>" +
     '<p class="prices big"><span class="now">' + money(deal.price) + '</span> <span class="was">' + money(deal.was) + '</span> <span class="save">you save ' + money(dollarsSaved(deal)) + " (" + pct + "%)</span></p>" +
     verdictBadge(deal) +
