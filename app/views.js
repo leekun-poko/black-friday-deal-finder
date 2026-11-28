@@ -1,0 +1,117 @@
+// views.js — how the board, a deal card and a deal detail page look in HTML.
+// All deal text is escaped before it goes into the page, and every card shows the full
+// set a shopper needs: product, store, sale price, usual price, % off, verdict, the
+// store link, the check time and the source the price was read in.
+
+import { CHECKED_LABEL, categories, stores } from "./data.js";
+import { dollarsSaved, money, percentOff, verdictFor } from "./verdict.js";
+import { sameProductElsewhere } from "./filters.js";
+
+export function esc(text) {
+  return String(text).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function checkedShort(iso) {
+  return iso.slice(0, 10) + " " + iso.slice(11, 16) + " UTC";
+}
+
+export function verdictBadge(deal) {
+  const v = verdictFor(deal);
+  return '<span class="verdict verdict-' + v.key + '">' + esc(v.label) + "</span>";
+}
+
+export function dealCard(deal) {
+  const pct = percentOff(deal);
+  return (
+    '<article class="card">' +
+    '<div class="card-top"><span class="store">' + esc(deal.store) + '</span>' +
+    '<span class="pct">-' + pct + "%</span></div>" +
+    '<h3><a href="#/deal/' + esc(deal.id) + '">' + esc(deal.title) + "</a></h3>" +
+    '<p class="prices"><span class="now">' + money(deal.price) + '</span> ' +
+    '<span class="was">' + money(deal.was) + '</span> ' +
+    '<span class="save">save ' + money(dollarsSaved(deal)) + "</span></p>" +
+    verdictBadge(deal) +
+    '<p class="note">' + esc(deal.note) + "</p>" +
+    '<p class="meta">Checked ' + checkedShort(deal.checked) + "<br>Source: " + esc(deal.source) + "</p>" +
+    '<p class="actions"><a class="buy" href="' + esc(deal.url) + '" target="_blank" rel="noopener">View at ' + esc(deal.store) + " →</a> " +
+    '<a class="detail" href="#/deal/' + esc(deal.id) + '">Details</a></p>' +
+    "</article>"
+  );
+}
+
+export function boardView({ shown, total, state }) {
+  const catOptions = ["All"].concat(categories).map((c) =>
+    '<option value="' + esc(c) + '"' + (state.category === c ? " selected" : "") + ">" + esc(c) + "</option>").join("");
+  const storeOptions = ["All"].concat(stores).map((s) =>
+    '<option value="' + esc(s) + '"' + (state.store === s ? " selected" : "") + ">" + esc(s) + "</option>").join("");
+  const offOptions = [[0, "Any discount"], [30, "30% off or more"], [50, "50% off or more"], [60, "60% off or more"]].map(([v, label]) =>
+    '<option value="' + v + '"' + (Number(state.minOff) === v ? " selected" : "") + ">" + label + "</option>").join("");
+  const sortOptions = [
+    ["best", "Best deal first"], ["percent", "Biggest % off"], ["savings", "Biggest $ saved"],
+    ["price-low", "Price: low to high"], ["price-high", "Price: high to low"],
+  ].map(([v, label]) =>
+    '<option value="' + v + '"' + (state.sort === v ? " selected" : "") + ">" + label + "</option>").join("");
+
+  const cards = shown.length
+    ? shown.map(dealCard).join("")
+    : '<p class="empty">No deals match that search and those filters. Loosen a filter — every deal on this board is real, so a smaller list is still a true one.</p>';
+
+  return (
+    '<section class="hero">' +
+    "<h1>Real Black Friday deals, checked — not just labelled.</h1>" +
+    "<p class=\"lede\">" + total + " Black Friday &amp; Cyber Monday deals from Amazon, Walmart, Best Buy, Target, Newegg and Kate Spade Outlet, each found and checked in a named deals roundup on 28 Nov 2026, with its store link, sale price, usual price and check time. Every card carries an honest verdict: a thin cut says so.</p>" +
+    '<p class="checked">' + esc(CHECKED_LABEL) + " · Sale window: Black Friday 27 Nov – Cyber Monday 30 Nov 2026</p>" +
+    "</section>" +
+    '<form class="controls" id="controls">' +
+    '<label class="search">Search deals<input id="q" type="search" placeholder="Try: AirPods, OLED, vacuum…" value="' + esc(state.query || "") + '"></label>' +
+    '<label>Category<select id="f-category">' + catOptions + "</select></label>" +
+    '<label>Store<select id="f-store">' + storeOptions + "</select></label>" +
+    '<label>Discount<select id="f-minoff">' + offOptions + "</select></label>" +
+    '<label>Sort<select id="f-sort">' + sortOptions + "</select></label>" +
+    "</form>" +
+    '<p class="count" id="count">Showing <strong>' + shown.length + "</strong> of " + total + " checked deals</p>" +
+    '<section class="grid" id="grid">' + cards + "</section>" +
+    '<section class="how"><h2>How to read the verdicts</h2>' +
+    "<p><strong>REAL DEAL — new low</strong>: a roundup calls it a lowest price yet, or the cut is 55%+. <strong>STRONG PRICE</strong>: 40%+ off with a named source. <strong>FAIR SALE</strong>: a real 20–39% cut. <strong>THIN CUT</strong>: under 20% — real, but compare stores first. The Switch 2 bundle and the MacBook Neo are on this board with thin verdicts on purpose: a finder that only shows bargains is advertising, not checking.</p></section>"
+  );
+}
+
+export function gridHtml(shown) {
+  return shown.length ? shown.map(dealCard).join("") : '<p class="empty">No deals match. Loosen a filter above.</p>';
+}
+
+export function dealView(deal, allDeals) {
+  const v = verdictFor(deal);
+  const pct = percentOff(deal);
+  const others = sameProductElsewhere(allDeals, deal);
+  const compare = others.length
+    ? '<section class="compare"><h2>Same product, other stores</h2>' + others.map((o) =>
+        '<p><strong>' + esc(o.store) + "</strong>: " + money(o.price) + " (was " + money(o.was) + ", -" + percentOff(o) + '%) — <a href="' + esc(o.url) + '" target="_blank" rel="noopener">view at ' + esc(o.store) + "</a> · <a href=\"#/deal/" + esc(o.id) + '">its card</a></p>').join("") + "</section>"
+    : "";
+  return (
+    '<p class="back"><a href="#/">← All deals</a></p>' +
+    '<article class="detail-page">' +
+    '<div class="card-top"><span class="store">' + esc(deal.store) + '</span><span class="pct">-' + pct + "%</span></div>" +
+    "<h1>" + esc(deal.title) + "</h1>" +
+    '<p class="prices big"><span class="now">' + money(deal.price) + '</span> <span class="was">' + money(deal.was) + '</span> <span class="save">you save ' + money(dollarsSaved(deal)) + " (" + pct + "%)</span></p>" +
+    verdictBadge(deal) +
+    '<p class="why">' + esc(v.why) + "</p>" +
+    '<p class="note">' + esc(deal.note) + "</p>" +
+    '<dl class="facts">' +
+    "<div><dt>Store</dt><dd>" + esc(deal.store) + "</dd></div>" +
+    "<div><dt>Category</dt><dd>" + esc(deal.category) + "</dd></div>" +
+    "<div><dt>Price checked</dt><dd>" + checkedShort(deal.checked) + " (Sat 28 Nov 2026)</dd></div>" +
+    "<div><dt>Price read in</dt><dd>" + esc(deal.source) + "</dd></div>" +
+    "</dl>" +
+    '<p class="actions"><a class="buy big-buy" href="' + esc(deal.url) + '" target="_blank" rel="noopener">View this deal at ' + esc(deal.store) + " →</a></p>" +
+    "<p class=\"fineprint\">Prices were read in the source above at the check time and can change or sell out during the sale weekend. Open the store link to confirm the live price before you buy.</p>" +
+    compare +
+    "</article>"
+  );
+}
+
+export function missingView() {
+  return '<p class="back"><a href="#/">← All deals</a></p><article class="detail-page"><h1>That deal is not on the board</h1><p>It may have sold out, or the link is old. The full checked board is on the home page.</p></article>';
+}
