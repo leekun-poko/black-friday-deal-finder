@@ -20,7 +20,7 @@ export function verdictFor(deal) {
       key: "new-low",
       label: "REAL DEAL — new low",
       why: deal.tag === "Lowest yet"
-        ? "A roundup calls this its lowest price yet, and the cut is " + pct + "%."
+        ? "The lowest price for it among the roundups checked, and a " + pct + "% cut."
         : "A " + pct + "% cut — deep enough that routine sales rarely reach it.",
     };
   }

@@ -7,7 +7,7 @@
 
 import { deals } from "./data.js";
 import { applyBoard } from "./filters.js";
-import { boardView, dealView, gridHtml, missingView } from "./views.js";
+import { boardView, dealView, featuredDeal, gridHtml, missingView } from "./views.js";
 
 const app = document.getElementById("app");
 const state = { query: "", category: "All", store: "All", minOff: 0, sort: "best" };
@@ -39,7 +39,7 @@ function wireControls() {
   if (params.get("off")) { state.minOff = Number(params.get("off")); touched = true; }
   if (params.get("sort")) { state.sort = params.get("sort"); touched = true; }
   if (touched) {
-    app.innerHTML = boardView({ shown: applyBoard(deals, state), total: deals.length, state });
+    app.innerHTML = boardView({ shown: applyBoard(deals, state), total: deals.length, state, featured: featuredDeal(deals), allDeals: deals });
     wireControlsOnceMore();
   }
 }
@@ -69,7 +69,7 @@ function render() {
   } else {
     document.title = "Checked Deals — Real Black Friday Deal Finder";
     const shown = applyBoard(deals, state);
-    app.innerHTML = boardView({ shown, total: deals.length, state });
+    app.innerHTML = boardView({ shown, total: deals.length, state, featured: featuredDeal(deals), allDeals: deals });
     wireControls();
   }
   window.scrollTo(0, 0);

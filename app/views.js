@@ -63,7 +63,15 @@ export function dealCard(deal) {
   );
 }
 
-export function boardView({ shown, total, state }) {
+export function featuredDeal(deals) {
+  let best = null;
+  for (const d of deals) {
+    if (!best || percentOff(d) > percentOff(best)) best = d;
+  }
+  return best;
+}
+
+export function boardView({ shown, total, state, featured, allDeals }) {
   const catOptions = ["All"].concat(categories).map((c) =>
     '<option value="' + esc(c) + '"' + (state.category === c ? " selected" : "") + ">" + esc(c) + "</option>").join("");
   const storeOptions = ["All"].concat(stores).map((s) =>
@@ -87,9 +95,25 @@ export function boardView({ shown, total, state }) {
     '<div class="hero-art" aria-hidden="true"><span class="hero-tag">up to -79%</span></div>' +
     "<h1>Real Black Friday deals, checked — not just labelled.</h1>" +
     '<p class="hero-chips">' + heroIcons + "</p>" +
-    "<p class=\"lede\">" + total + " Black Friday &amp; Cyber Monday deals from Amazon, Walmart, Best Buy, Target, Newegg and Kate Spade Outlet, each found and checked in a named deals roundup on 28 Nov 2026, with its store link, sale price, usual price and check time. Every card carries an honest verdict: a thin cut says so.</p>" +
+    "<p class=\"lede\">" + total + " Black Friday &amp; Cyber Monday deals from Amazon, Walmart, Best Buy, Target, Newegg and Kate Spade Outlet, each found in a named deals roundup and re-checked on 28 Nov 2026 — most on the store's own product page, which is where the card's link goes. Every card shows its sale price, usual price and check time, and carries an honest verdict: a thin cut says so.</p>" +
     '<p class="checked">' + esc(CHECKED_LABEL) + " · Sale window: Black Friday 27 Nov – Cyber Monday 30 Nov 2026</p>" +
+    '<p class="stats"><strong>' + total + '</strong> deals · <strong>' + stores.length + '</strong> stores · <strong>' + categories.length + '</strong> categories · deepest cut <strong>-' + percentOff(featuredDeal(allDeals)) + '%</strong> · every price checked, none invented</p>' +
     "</section>" +
+    ((state.category === "All" && state.store === "All" && Number(state.minOff) === 0 && !(state.query || "").trim())
+      ? '<section class="featured ' + catClass(featured.category) + '">' +
+    '<p class="featured-kicker">★ Strongest cut on the board</p>' +
+    '<div class="featured-body"><div class="featured-main">' +
+    '<p class="store">' + catIcon(featured.category) + esc(featured.store) + " · " + esc(featured.category) + "</p>" +
+    '<h2><a href="#/deal/' + esc(featured.id) + '">' + esc(featured.title) + "</a></h2>" +
+    '<p class="note">' + esc(featured.note) + "</p>" +
+    verdictBadge(featured) +
+    '</div><div class="featured-side">' +
+    '<p class="prices big"><span class="now">' + money(featured.price) + '</span> <span class="was">' + money(featured.was) + '</span></p>' +
+    '<p class="save-line">You save ' + money(dollarsSaved(featured)) + " (-" + percentOff(featured) + '%)</p>' +
+    '<p class="actions"><a class="buy big-buy" href="' + esc(featured.url) + '" target="_blank" rel="noopener">View at ' + esc(featured.store) + " →</a></p>" +
+    '<p class="meta">Checked ' + checkedShort(featured.checked) + "<br>Source: " + esc(featured.source) + "</p>" +
+    "</div></div></section>"
+      : "") +
     '<form class="controls" id="controls">' +
     '<label class="search">Search deals<input id="q" type="search" placeholder="Try: AirPods, OLED, vacuum…" value="' + esc(state.query || "") + '"></label>' +
     '<label>Category<select id="f-category">' + catOptions + "</select></label>" +
@@ -97,10 +121,15 @@ export function boardView({ shown, total, state }) {
     '<label>Discount<select id="f-minoff">' + offOptions + "</select></label>" +
     '<label>Sort<select id="f-sort">' + sortOptions + "</select></label>" +
     "</form>" +
+    '<h2 class="grid-head">All checked deals</h2>' +
     '<p class="count" id="count">Showing <strong>' + shown.length + "</strong> of " + total + " checked deals</p>" +
     '<section class="grid" id="grid">' + cards + "</section>" +
     '<section class="how"><h2>How to read the verdicts</h2>' +
-    "<p><strong>REAL DEAL — new low</strong>: a roundup calls it a lowest price yet, or the cut is 55%+. <strong>STRONG PRICE</strong>: 40%+ off with a named source. <strong>FAIR SALE</strong>: a real 20–39% cut. <strong>THIN CUT</strong>: under 20% — real, but compare stores first. The Switch 2 bundle and the MacBook Neo are on this board with thin verdicts on purpose: a finder that only shows bargains is advertising, not checking.</p></section>"
+    "<p><strong>REAL DEAL — new low</strong>: a roundup calls it a lowest price yet, or the cut is 55%+. <strong>STRONG PRICE</strong>: 40%+ off with a named source. <strong>FAIR SALE</strong>: a real 20–39% cut. <strong>THIN CUT</strong>: under 20% — real, but compare stores first. The Switch 2 bundle and the MacBook Neo are on this board with thin verdicts on purpose: a finder that only shows bargains is advertising, not checking.</p>" +
+    "<h2>Sold out, or the sale ends?</h2>" +
+    "<p>Cards stay on the board with their check time until the sale window closes on 30 Nov 2026, even if a deal sells out — the record of what the price was, and when it was checked, stays honest that way. Live stock is the store link's job: open it and the store shows today's availability. Nothing on this board is backdated or carried over from before the sale opened.</p>" +
+    "<h2>Where the prices were read</h2>" +
+    "<p>First found in named roundups — The Shortcut's Black Friday deals 2026 · Benzinga's tech deals report of 27 Nov 2026 via TradingView · PC Guide's live deals page · Yahoo Shopping's roundup · PhoneArena's phone deals · Bob Vila's kitchen deals · DealNews — then re-checked on 28 Nov 2026, most of them on the store's own product page. Each card names its own source, and where a Friday roundup price had already moved (the 98-inch Hisense), the card shows today's store price and says so.</p></section>"
   );
 }
 
